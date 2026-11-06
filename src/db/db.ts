@@ -1,3 +1,4 @@
+import { nomDuStockage } from '../lib/magasin'
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type {
   Client, Commande, Equipement, Facture, LigneCommande, Ouverture, Lot, Nettoyage, Operateur, Produit,
@@ -47,7 +48,7 @@ class HaccpDb extends Dexie {
   suppressions!: EntityTable<Suppression, 'id'>
 
   constructor() {
-    super('haccp-epicerie')
+    super(nomDuStockage('haccp-epicerie'))
     this.version(1).stores({
       produits: 'id, &ean, nom, marque, rayon, fournisseur, majLe',
       equipements: 'id, nom, type, ordre',

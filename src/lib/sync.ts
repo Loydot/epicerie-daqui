@@ -1,3 +1,4 @@
+import { magasinActif, nomDuStockage } from './magasin'
 import { db, pendantApplicationDuServeur, TABLES_SYNCHRONISEES, type TableSynchronisee } from '../db/db'
 import { supabase } from './supabase'
 import { contenuEnvoyeToujoursActuel, versServeur } from './sync-payload'
@@ -31,8 +32,25 @@ const TABLE_DISTANTE: Partial<Record<TableSynchronisee, string>> = {
 
 const distante = (nom: TableSynchronisee): string => TABLE_DISTANTE[nom] ?? nom
 
+/** Récupère le magasin rattaché à la session, sans accepter un identifiant fourni par le navigateur. */
+async function magasinDeLaSession(): Promise<string> {
+  const { data: session } = await supabase.auth.getSession()
+  const userId = session.session?.user.id
+  if (!userId) throw new Error('Session expirée : reconnectez-vous pour synchroniser.')
+
+  const { data, error } = await supabase
+    .from('magasins_membres')
+    .select('magasin_id')
+    .eq('user_id', userId)
+    .single()
+  if (error || !data?.magasin_id) {
+    throw new Error('Ce compte n’est rattaché à aucun magasin. Contactez le support.')
+  }
+  return data.magasin_id as string
+}
+
 /** Les curseurs sont propres à chaque appareil : ils ne se synchronisent pas. */
-const cleCurseur = (table: string) => `epicerie-curseur-${table}`
+const cleCurseur = (table: string) => nomDuStockage(`epicerie-curseur-${table}`)
 
 const litCurseur = (table: string): string => {
   try {
@@ -72,7 +90,7 @@ let enCours = false
 
 /* ------------------------------------------------------------------ envoi */
 
-async function envoie(): Promise<number> {
+async function envoie(magasinId: string): Promise<number> {
   let total = 0
 
   for (const nom of TABLES_SYNCHRONISEES) {
@@ -82,8 +100,11 @@ async function envoie(): Promise<number> {
 
     const { error } = await supabase
       .from(distante(nom))
-      .upsert(aEnvoyer.map((l) => versServeur(nom, l as Record<string, unknown>)), {
-        onConflict: CLE_PRIMAIRE[nom],
+      .upsert(aEnvoyer.map((l) => ({
+        ...versServeur(nom, l as Record<string, unknown>),
+        magasin_id: magasinId,
+      })), {
+        onConflict: nom === 'reglages' ? 'magasin_id,cle' : CLE_PRIMAIRE[nom],
       })
     if (error) throw new Error(`envoi ${nom} : ${error.message}`)
 
@@ -121,6 +142,7 @@ async function envoieLesSuppressions(): Promise<number> {
     const { error } = await supabase
       .from(distante(nom))
       .update({ supprime: true })
+      .eq('magasin_id', magasinActif())
       .eq(CLE_PRIMAIRE[nom], pierre.id)
     if (error) throw new Error(`suppression ${nom} : ${error.message}`)
     await db.suppressions.delete(pierre.id)
@@ -140,6 +162,7 @@ async function recoit(): Promise<number> {
     const { data, error } = await supabase
       .from(distante(nom))
       .select('*')
+      .eq('magasin_id', magasinActif())
       .gt('maj_le', depuis)
       .order('maj_le', { ascending: true })
       .limit(1000)
@@ -183,8 +206,10 @@ export async function synchronise(): Promise<Resultat> {
 
   enCours = true
   try {
+    const magasinId = await magasinDeLaSession()
+    if (magasinId !== magasinActif()) throw new Error('Le magasin du compte a changé. Rouvrez l’application.')
     const supprimees = await envoieLesSuppressions()
-    const envoyees = await envoie()
+    const envoyees = await envoie(magasinId)
     const recues = await recoit()
     return { envoyees, recues, supprimees }
   } finally {

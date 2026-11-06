@@ -32,7 +32,9 @@ export function contenuEnvoyeToujoursActuel(
   actuel: Record<string, unknown>,
 ): boolean {
   const stable = (ligne: Record<string, unknown>) => JSON.stringify(
-    Object.entries(versServeur(nom, ligne)).sort(([a], [b]) => a.localeCompare(b)),
+    Object.entries(versServeur(nom, ligne))
+      .filter(([cle]) => cle !== 'magasin_id')
+      .sort(([a], [b]) => a.localeCompare(b)),
   )
   return stable(instantane) === stable(actuel)
 }

@@ -1,3 +1,4 @@
+import { nomDuStockage } from '../lib/magasin'
 import Dexie, { type EntityTable } from 'dexie'
 import { db, getReglage, setReglage, TABLES_SYNCHRONISEES, type TableSynchronisee } from '../db/db'
 import { jourDe } from './format'
@@ -33,7 +34,7 @@ export interface Archive {
 class ArchivesDb extends Dexie {
   archives!: EntityTable<Archive, 'id'>
   constructor() {
-    super('haccp-sauvegardes-ouvertes')
+    super(nomDuStockage('haccp-sauvegardes-ouvertes'))
     this.version(1).stores({ archives: 'id, ouvertLe' })
   }
 }
