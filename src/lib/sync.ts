@@ -73,7 +73,7 @@ const versCamel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUp
 function versLocal(ligne: Record<string, unknown>): Record<string, unknown> {
   const sortie: Record<string, unknown> = {}
   for (const [cle, valeur] of Object.entries(ligne)) {
-    if (cle === 'supprime') continue
+    if (cle === 'supprime' || cle === 'magasin_id') continue
     sortie[versCamel(cle)] = valeur
   }
   sortie.aSynchroniser = 0

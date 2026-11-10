@@ -1,3 +1,9 @@
+-- Script historique : ne pas réappliquer après la migration multi-magasin.
+do $$ begin
+  if to_regclass('public.magasins_membres') is not null then
+    raise exception 'Base déjà migrée : utilisez les migrations multi-magasin.';
+  end if;
+end $$;
 -- Factures. Les lignes sont rangées dans la facture elle-même (JSON) : une
 -- facture émise forme un tout, on ne la recompose jamais à partir d'autres tables.
 create table if not exists factures (

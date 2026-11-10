@@ -1,3 +1,9 @@
+-- Script historique : ne pas réappliquer après la migration multi-magasin.
+do $$ begin
+  if to_regclass('public.magasins_membres') is not null then
+    raise exception 'Base déjà migrée : utilisez les migrations multi-magasin.';
+  end if;
+end $$;
 -- Accès réservé aux comptes autorisés.
 -- Avant : tout compte connecté voyait tout. Si quelqu'un parvenait à s'inscrire
 -- par l'API, il accédait aux données du magasin. Désormais seuls les comptes

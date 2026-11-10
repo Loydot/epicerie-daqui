@@ -1,3 +1,9 @@
+-- Script historique : ne pas réappliquer après la migration multi-magasin.
+do $$ begin
+  if to_regclass('public.magasins_membres') is not null then
+    raise exception 'Base déjà migrée : utilisez les migrations multi-magasin.';
+  end if;
+end $$;
 -- Schéma de synchronisation de l'application Épicerie — Scan & HACCP.
 --
 -- Principes :
@@ -139,9 +145,9 @@ create table if not exists reglages (
 );
 
 -- Ajouts après coup pour les bases déjà créées.
-alter table clients add column if not exists adresse text not null default '';
-alter table commandes add column if not exists mode text not null default 'retrait';
-alter table commandes add column if not exists adresse_livraison text not null default '';
+
+
+
 
 alter table produits add column if not exists section text not null default 'nonclasse';
 
@@ -181,6 +187,10 @@ create table if not exists lignes_commande (
   maj_le timestamptz not null default now(),
   supprime boolean not null default false
 );
+
+alter table clients add column if not exists adresse text not null default '';
+alter table commandes add column if not exists mode text not null default 'retrait';
+alter table commandes add column if not exists adresse_livraison text not null default '';
 
 create index if not exists commandes_client on commandes (client_id);
 create index if not exists lignes_commande_commande on lignes_commande (commande_id);

@@ -85,6 +85,9 @@ alter table public.ouvertures add column if not exists allergenes text not null 
 
 -- Ajout sans toucher aux champs métier existants, puis rattachement de toutes
 -- les lignes au magasin historique avant de rendre le champ obligatoire.
+create temporary table controle_migration_magasin (
+  nom text primary key, empreinte text not null
+) on commit drop;
 do $$
 declare
   t text;
@@ -98,6 +101,8 @@ begin
     if to_regclass(format('public.%I', t)) is null then
       raise exception 'La table public.% n’existe pas. Appliquez d’abord les scripts de schéma existants.', t;
     end if;
+    execute format(
+      'insert into controle_migration_magasin select %L, md5(coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)::text)::text, ''[]'')) from public.%I r', t, t);
     -- Un défaut constant attribue les lignes historiques sans déclencher les
     -- triggers de modification des relevés ni changer leurs dates.
     execute format(
@@ -108,6 +113,7 @@ begin
       'alter table public.%I add constraint %I foreign key (magasin_id) references public.magasins(id)',
       t, t || '_magasin_id_fkey');
     execute format('alter table public.%I enable row level security', t);
+    execute format('create index %I on public.%I (magasin_id, maj_le)', t || '_magasin_maj_le', t);
     -- Les politiques permissives se combinent par OU : supprimer toutes les
     -- anciennes politiques évite qu'une règle oubliée contourne l'isolation.
     for p in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
@@ -115,6 +121,11 @@ begin
     end loop;
     execute format(
       'create policy "isolation par magasin" on public.%I for all to authenticated '
+      'using (magasin_id = public.magasin_courant_id()) '
+      'with check (magasin_id = public.magasin_courant_id())', t);
+    -- Une future politique permissive ne doit pas rouvrir les autres magasins.
+    execute format(
+      'create policy "limite magasin" on public.%I as restrictive for all to authenticated '
       'using (magasin_id = public.magasin_courant_id()) '
       'with check (magasin_id = public.magasin_courant_id())', t);
   end loop;
@@ -139,4 +150,19 @@ grant select, insert, update, delete on
   public.factures, public.ouvertures
 to authenticated;
 
+-- Toute différence dans les valeurs métier fait annuler la transaction.
+do $$
+declare r record; apres text;
+begin
+  for r in select * from controle_migration_magasin loop
+    execute format(
+      'select md5(coalesce(jsonb_agg(to_jsonb(t) - ''magasin_id'' order by (to_jsonb(t) - ''magasin_id'')::text)::text, ''[]'')) from public.%I t', r.nom)
+      into apres;
+    if apres <> r.empreinte then
+      raise exception 'Contrôle de conservation échoué pour % : migration annulée.', r.nom;
+    end if;
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';
 commit;

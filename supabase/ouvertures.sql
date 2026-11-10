@@ -1,3 +1,9 @@
+-- Script historique : ne pas réappliquer après la migration multi-magasin.
+do $$ begin
+  if to_regclass('public.magasins_membres') is not null then
+    raise exception 'Base déjà migrée : utilisez les migrations multi-magasin.';
+  end if;
+end $$;
 -- Produits à la coupe : chaque pièce entamée (un brebis, un jambon…) et sa date d'ouverture.
 create table if not exists ouvertures (
   id uuid primary key,
