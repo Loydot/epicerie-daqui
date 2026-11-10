@@ -493,3 +493,47 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
   font-size: .9rem; font-weight: 600;
 }
 .puces button.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Identité de l'épicerie : couleurs du logo, mêmes composants et dimensions. */
+:root {
+  --fond: #f7f6f2;
+  --bord: #e5e1d8;
+  --texte: #272722;
+  --texte-doux: #706c64;
+  --accent: #9d2926;
+  --accent-fond: #faedeb;
+  --ok: #526527;
+  --ok-fond: #eef2df;
+  --alerte: #895b13;
+  --alerte-fond: #fff4d7;
+  --ombre: 0 2px 7px rgba(48, 36, 20, .04);
+  --r: 10px;
+}
+.entete { border-bottom: 3px solid #d9b844; }
+.tuile { border-top: 3px solid #d9b844; }
+.nav a.actif { background: var(--accent-fond); }
+.principal { box-shadow: 0 2px 3px rgba(132, 35, 33, .07); }
+.section-titre { letter-spacing: .035em; }
+a.carte:hover { border-color: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fond: #191715;
+    --surface: #24211e;
+    --surface-2: #302b26;
+    --bord: #494138;
+    --texte: #f2eee7;
+    --texte-doux: #c0b6a9;
+    --accent: #f29c94;
+    --accent-fond: #422725;
+    --ok: #bacd8a;
+    --ok-fond: #2a3321;
+    --alerte: #e7c778;
+    --alerte-fond: #3c311b;
+    --ombre: 0 2px 7px rgba(0, 0, 0, .18);
+  }
+  :root:not([data-theme='light']) .principal {
+    background: #9d2926;
+    border-color: #c9665e;
+    color: #fff;
+  }
+}
