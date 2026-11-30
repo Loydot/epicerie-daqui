@@ -198,6 +198,71 @@ export default function FactureDetail() {
         )}
         {message && <p className="petit doux">{message}</p>}
 
+        {lignes.length > 0 && (
+          <div className="pile" style={{ gap: 0 }}>
+            <h3 className="section-titre">Articles ajoutés ({lignes.length})</h3>
+            {lignes.map((l, i) => {
+              const taux = franchise ? 0 : l.tva
+              const ttc = versTTC(l.prixHT, taux)
+              const montantAvantRemise = montantsLigne(l, franchise)
+              const m = montantsLigne(l, franchise, facture.remiseAssociation ?? false)
+              return (
+                <div key={`${i}:${lignes.length}:${l.quantite}:${l.prixHT}:${l.tva}`} className="pile f-ligne">
+                  <div className="ligne">
+                    <textarea className="champ" rows={2} value={l.libelle} placeholder="Désignation"
+                      style={{ minHeight: 0, resize: 'none', fontWeight: 600 }}
+                      onChange={(e) => majLigne(i, { libelle: e.target.value })} />
+                    <button type="button" className="discret" aria-label="Retirer la ligne"
+                      onClick={() => majLignes(lignes.filter((_, j) => j !== i))}>
+                      <IconeCorbeille />
+                    </button>
+                  </div>
+                  <div className="f-chiffres">
+                    <div>
+                      <label>Quantité</label>
+                      <div className="f-stepper">
+                        <button type="button" aria-label="Moins"
+                          onClick={() => majLigne(i, { quantite: Math.max(0, l.quantite - 1) })}>−</button>
+                        <input type="text" inputMode="decimal" className="mono" aria-label="Quantité"
+                          defaultValue={String(l.quantite).replace('.', ',')}
+                          onBlur={(e) => majLigne(i, { quantite: versNombre(e.target.value) })} />
+                        <button type="button" aria-label="Plus"
+                          onClick={() => majLigne(i, { quantite: l.quantite + 1 })}>+</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label>{franchise ? 'Prix unitaire' : 'Prix unit. TTC'}</label>
+                      <input type="text" inputMode="decimal" className="mono"
+                        defaultValue={ttc.toFixed(2).replace('.', ',')}
+                        onBlur={(e) => majLigne(i, { prixHT: versHT(versNombre(e.target.value), taux) })} />
+                    </div>
+                  </div>
+                  <div className="ligne-espace">
+                    {franchise ? <span className="petit doux">Sans TVA</span> : (
+                      <select value={l.tva} style={{ width: 'auto' }}
+                        onChange={(e) => {
+                          const nouveauTaux = Number(e.target.value)
+                          majLigne(i, { tva: nouveauTaux, prixHT: versHT(ttc, nouveauTaux) })
+                        }}>
+                        {TAUX_TVA.map((t) => (
+                          <option key={t} value={t}>TVA {String(t).replace('.', ',')} %</option>
+                        ))}
+                      </select>
+                    )}
+                    <span className="mono f-total">
+                      {facture.remiseAssociation && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
+                        {euro(montantAvantRemise.ttc)}
+                      </span>}
+                      <strong>{euro(m.ttc)}</strong>
+                      {!franchise && <span className="petit doux" style={{ display: 'block' }}>{euro(m.ht)} HT</span>}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
         {resultats.length > 0 && (
           <div className="liste" style={{ maxHeight: 360, overflowY: 'auto' }}>
             {resultats.map((p) => (
@@ -223,67 +288,6 @@ export default function FactureDetail() {
           </div>
         )}
         {recherche && resultats.length === 0 && <p className="petit doux">Aucun produit trouvé.</p>}
-
-        {lignes.map((l, i) => {
-          const taux = franchise ? 0 : l.tva
-          const ttc = versTTC(l.prixHT, taux)
-          const montantAvantRemise = montantsLigne(l, franchise)
-          const m = montantsLigne(l, franchise, facture.remiseAssociation ?? false)
-          return (
-            <div key={`${i}:${lignes.length}:${l.quantite}:${l.prixHT}:${l.tva}`} className="pile f-ligne">
-              <div className="ligne">
-                <textarea className="champ" rows={2} value={l.libelle} placeholder="Désignation"
-                  style={{ minHeight: 0, resize: 'none', fontWeight: 600 }}
-                  onChange={(e) => majLigne(i, { libelle: e.target.value })} />
-                <button type="button" className="discret" aria-label="Retirer la ligne"
-                  onClick={() => majLignes(lignes.filter((_, j) => j !== i))}>
-                  <IconeCorbeille />
-                </button>
-              </div>
-              <div className="f-chiffres">
-                <div>
-                  <label>Quantité</label>
-                  <div className="f-stepper">
-                    <button type="button" aria-label="Moins"
-                      onClick={() => majLigne(i, { quantite: Math.max(0, l.quantite - 1) })}>−</button>
-                    <input type="text" inputMode="decimal" className="mono" aria-label="Quantité"
-                      defaultValue={String(l.quantite).replace('.', ',')}
-                      onBlur={(e) => majLigne(i, { quantite: versNombre(e.target.value) })} />
-                    <button type="button" aria-label="Plus"
-                      onClick={() => majLigne(i, { quantite: l.quantite + 1 })}>+</button>
-                  </div>
-                </div>
-                <div>
-                  <label>{franchise ? 'Prix unitaire' : 'Prix unit. TTC'}</label>
-                  <input type="text" inputMode="decimal" className="mono"
-                    defaultValue={ttc.toFixed(2).replace('.', ',')}
-                    onBlur={(e) => majLigne(i, { prixHT: versHT(versNombre(e.target.value), taux) })} />
-                </div>
-              </div>
-              <div className="ligne-espace">
-                {franchise ? <span className="petit doux">Sans TVA</span> : (
-                  <select value={l.tva} style={{ width: 'auto' }}
-                    onChange={(e) => {
-                      // Le prix affiché en rayon ne bouge pas : seul le HT est recalculé.
-                      const tva = Number(e.target.value)
-                      majLigne(i, { tva, prixHT: versHT(ttc, tva) })
-                    }}>
-                    {TAUX_TVA.map((t) => (
-                      <option key={t} value={t}>TVA {String(t).replace('.', ',')} %</option>
-                    ))}
-                  </select>
-                )}
-                <span className="mono f-total">
-                  {facture.remiseAssociation && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
-                    {euro(montantAvantRemise.ttc)}
-                  </span>}
-                  <strong>{euro(m.ttc)}</strong>
-                  {!franchise && <span className="petit doux" style={{ display: 'block' }}>{euro(m.ht)} HT</span>}
-                </span>
-              </div>
-            </div>
-          )
-        })}
 
         <button type="button" className="large"
           onClick={() => majLignes([...lignes, { libelle: '', quantite: 1, prixHT: 0, tva: 5.5 }])}>
