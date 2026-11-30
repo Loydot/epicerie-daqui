@@ -264,7 +264,7 @@ export default function FactureDetail() {
         )}
 
         {resultats.length > 0 && (
-          <div className="liste" style={{ maxHeight: 360, overflowY: 'auto' }}>
+          <div className="liste f-resultats">
             {resultats.map((p) => (
               <button key={p.id} type="button" className="item" onClick={() => ajouteProduit(p)}>
                 <div className="item-corps">
