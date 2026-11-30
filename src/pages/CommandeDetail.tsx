@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, uid } from '../db/db'
 import type { ModeRemise, StatutCommande } from '../db/types'
 import { dateHeureFr, euro, nombre, normalise } from '../lib/format'
+import { LIBELLE_REMISE_ASSOCIATION } from '../lib/factures'
 import { changeStatut, motRemise, nomStatut, STATUTS, tonStatut, totalCommande, totalLignes } from '../lib/commandes'
 import {
   IconeBoite, IconeCorbeille, IconeExport, IconePlus, IconeRecherche, IconeValide,
@@ -177,7 +178,7 @@ export default function CommandeDetail() {
           <span>Commande pour une association : remise de 10 %</span>
         </label>
         {commande.remiseAssociation && <div className="ligne-espace petit">
-          <span>Remise (10 %)</span><span className="mono">−{euro(totalAvantRemise - total)}</span>
+          <span>{LIBELLE_REMISE_ASSOCIATION}</span><span className="mono">-{euro(totalAvantRemise - total)}</span>
         </div>}
         <div className="ligne-espace" style={{ fontWeight: 700 }}>
           <span>Total à payer</span><span className="mono">{euro(total)}</span>

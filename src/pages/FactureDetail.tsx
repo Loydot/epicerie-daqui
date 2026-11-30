@@ -5,7 +5,8 @@ import { db } from '../db/db'
 import type { Facture, LigneFacture } from '../db/types'
 import { aujourdhui, euro, normalise } from '../lib/format'
 import {
-  ENTREPRISE_DEFAUT, estDevis, factureDepuisDevis, litEntreprise, litLignes, montantsLigne, MODES_PAIEMENT, TAUX_TVA, totaux,
+  ENTREPRISE_DEFAUT, estDevis, factureDepuisDevis, LIBELLE_REMISE_ASSOCIATION, litEntreprise, litLignes,
+  montantsLigne, MODES_PAIEMENT, TAUX_TVA, totaux,
 } from '../lib/factures'
 import { IconeBoite, IconeCorbeille, IconeExport, IconePlus, IconeRecherche, IconeScan } from '../components/Icones'
 import Scanner from '../components/Scanner'
@@ -302,7 +303,7 @@ export default function FactureDetail() {
           <span>{devis ? 'Devis' : 'Document'} pour une association : remise de 10 %</span>
         </label>
         {facture.remiseAssociation && <div className="ligne-espace petit">
-          <span>Remise association (10 %)</span><span className="mono">−{euro(avantRemise.ttc - t.ttc)} TTC</span>
+          <span>{LIBELLE_REMISE_ASSOCIATION}</span><span className="mono">-{euro(avantRemise.ttc - t.ttc)} TTC</span>
         </div>}
         <div className="ligne-espace"><span>Total HT</span><span className="mono">{euro(t.ht)}</span></div>
         {!franchise && t.parTaux.map((d) => (

@@ -1,6 +1,8 @@
 import { db } from '../db/db'
 import type { Facture, LigneFacture, TypeDocument } from '../db/types'
 
+export const LIBELLE_REMISE_ASSOCIATION = 'Remise association (10 %)'
+
 /**
  * Les informations de l'entreprise qui figurent sur chaque facture.
  * Elles vivent dans les réglages synchronisés, sous la clé « ent.<champ> ».

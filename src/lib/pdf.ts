@@ -7,7 +7,7 @@ import { nomSection } from './sections'
 import { texteEtiquettePum } from './mesure'
 import { logoPourPdf, RAPPORT } from './logo'
 import type { Commande, Facture, LigneCommande, LigneFacture } from '../db/types'
-import { montantsLigne, totaux, type Entreprise } from './factures'
+import { LIBELLE_REMISE_ASSOCIATION, montantsLigne, totaux, type Entreprise } from './factures'
 import { motRemise, nomStatut, totalCommande, totalLignes } from './commandes'
 
 const MARGE = 14
@@ -359,7 +359,7 @@ export async function bonDeCommandePdf(d: DonneesBon): Promise<void> {
       l.prixUnitaire == null ? '—' : euro(l.quantite * l.prixUnitaire),
     ]),
     foot: d.commande.remiseAssociation
-      ? [['Sous-total', '', '', euro(totalAvantRemise)], ['Remise association (10 %)', '', '', `−${euro(totalAvantRemise - total)}`], ['Total à payer', '', '', euro(total)]]
+      ? [['Sous-total', '', '', euro(totalAvantRemise)], [LIBELLE_REMISE_ASSOCIATION, '', '', `-${euro(totalAvantRemise - total)}`], ['Total à payer', '', '', euro(total)]]
       : [['Total', '', '', euro(total)]],
     footStyles: { fillColor: [238, 241, 245], textColor: 20, fontStyle: 'bold', halign: 'right' },
   })
@@ -477,7 +477,10 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
 
   // Récapitulatif aligné à droite.
   const recap: Array<[string, string, boolean?]> = []
-  if (f.remiseAssociation) recap.push(['Sous-total TTC', euro(avantRemise.ttc)], ['Remise association (10 %)', `−${euro(avantRemise.ttc - t.ttc)}`])
+  if (f.remiseAssociation) recap.push(
+    ['Sous-total TTC', euro(avantRemise.ttc)],
+    [LIBELLE_REMISE_ASSOCIATION, `-${euro(avantRemise.ttc - t.ttc)} TTC`],
+  )
   recap.push(['Total HT', euro(t.ht)])
   if (!franchise) for (const d of t.parTaux) recap.push([`TVA ${taux(d.taux)} sur ${euro(d.base)}`, euro(d.montant)])
   recap.push(['Total TTC', euro(t.ttc), true])

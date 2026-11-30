@@ -5,7 +5,7 @@ import { db, setReglage } from '../db/db'
 import type { TypeDocument } from '../db/types'
 import { aujourdhui, dateFr, euro, normalise } from '../lib/format'
 import {
-  CHAMPS_ENTREPRISE, cleEntreprise, ENTREPRISE_DEFAUT, litEntreprise, litLignes, nouveauDocument,
+  CHAMPS_ENTREPRISE, cleEntreprise, ENTREPRISE_DEFAUT, LIBELLE_REMISE_ASSOCIATION, litEntreprise, litLignes, nouveauDocument,
   totaux, type Entreprise,
 } from '../lib/factures'
 import { IconePlus, IconeRecherche, IconeRegistre } from '../components/Icones'
@@ -97,7 +97,7 @@ function ListeFactures({ type }: { type: TypeDocument }) {
                   </div>
                   {devis ? (
                     <>
-                      {f.remiseAssociation && <span className="etiquette ok">Association −10 %</span>}
+                      {f.remiseAssociation && <span className="etiquette ok">{LIBELLE_REMISE_ASSOCIATION}</span>}
                       <span className={`etiquette ${f.lien ? 'ok' : f.echeance && f.echeance < aujourdhui() ? '' : 'accent'}`}>
                         {f.lien ? 'Accepté · facturé' : f.echeance && f.echeance < aujourdhui() ? 'Expiré' : 'En attente'}
                       </span>
