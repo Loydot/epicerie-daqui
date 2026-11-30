@@ -84,10 +84,13 @@ export interface Totaux {
  * (prix unitaire TTC arrondi au centime × quantité) et le HT s'en déduit.
  * Partir du HT arrondi puis rajouter la TVA ferait perdre ou gagner un centime.
  */
-export function montantsLigne(l: LigneFacture, franchise: boolean): { ht: number; ttc: number } {
+export function montantsLigne(
+  l: LigneFacture, franchise: boolean, remiseAssociation = false,
+): { ht: number; ttc: number } {
   const taux = franchise ? 0 : (l.tva || 0)
   const unitaireTTC = arrondi((l.prixHT || 0) * (1 + taux / 100))
-  const ttc = arrondi((l.quantite || 0) * unitaireTTC)
+  const montantTtc = arrondi((l.quantite || 0) * unitaireTTC)
+  const ttc = remiseAssociation ? arrondi(montantTtc * 0.9) : montantTtc
   return { ttc, ht: arrondi(ttc / (1 + taux / 100)) }
 }
 
@@ -97,18 +100,13 @@ export function totaux(lignes: LigneFacture[], franchise: boolean, remiseAssocia
   const parTaux = new Map<number, { ht: number; ttc: number }>()
   for (const l of lignes) {
     const taux = franchise ? 0 : (l.tva || 0)
-    const m = montantsLigne(l, franchise)
+    const m = montantsLigne(l, franchise, remiseAssociation)
     const cumul = parTaux.get(taux) ?? { ht: 0, ttc: 0 }
     parTaux.set(taux, { ht: cumul.ht + m.ht, ttc: cumul.ttc + m.ttc })
   }
-  const facteur = remiseAssociation ? 0.9 : 1
   const detail = [...parTaux.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([taux, c]) => {
-      const ht = arrondi(c.ht * facteur)
-      const ttc = arrondi(c.ttc * facteur)
-      return { taux, base: ht, montant: arrondi(ttc - ht) }
-    })
+    .map(([taux, c]) => ({ taux, base: arrondi(c.ht), montant: arrondi(c.ttc - c.ht) }))
   const ttc = arrondi(detail.reduce((s, d) => s + d.base + d.montant, 0))
   const ht = arrondi(detail.reduce((s, d) => s + d.base, 0))
   return { ht, tva: arrondi(ttc - ht), ttc, parTaux: detail }

@@ -213,6 +213,9 @@ export default function FactureDetail() {
                   <div className="mono" style={{ fontWeight: 600 }}>
                     {p.prixVente == null ? 'sans prix' : euro(p.prixVente)}
                   </div>
+                  {facture.remiseAssociation && p.prixVente != null && (
+                    <div className="petit doux">Association : {euro(arrondi(p.prixVente * 0.9))}</div>
+                  )}
                   <div className="petit doux">+ Ajouter</div>
                 </div>
               </button>
@@ -224,7 +227,8 @@ export default function FactureDetail() {
         {lignes.map((l, i) => {
           const taux = franchise ? 0 : l.tva
           const ttc = versTTC(l.prixHT, taux)
-          const m = montantsLigne(l, franchise)
+          const montantAvantRemise = montantsLigne(l, franchise)
+          const m = montantsLigne(l, franchise, facture.remiseAssociation ?? false)
           return (
             <div key={`${i}:${lignes.length}:${l.quantite}:${l.prixHT}:${l.tva}`} className="pile f-ligne">
               <div className="ligne">
@@ -270,6 +274,9 @@ export default function FactureDetail() {
                   </select>
                 )}
                 <span className="mono f-total">
+                  {facture.remiseAssociation && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
+                    {euro(montantAvantRemise.ttc)}
+                  </span>}
                   <strong>{euro(m.ttc)}</strong>
                   {!franchise && <span className="petit doux" style={{ display: 'block' }}>{euro(m.ht)} HT</span>}
                 </span>

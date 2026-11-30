@@ -247,11 +247,16 @@ export default function CommandeDetail() {
                   <div className="item-nom">{l.libelle}</div>
                   <div className="petit doux">
                     {nombre(l.quantite)} × {l.prixUnitaire == null ? 'prix à définir' : euro(l.prixUnitaire)}
+                    {commande.remiseAssociation && l.prixUnitaire != null && (
+                      <> · association : {euro(Math.round(l.prixUnitaire * 90) / 100)} / unité</>
+                    )}
                     {!l.produitId && ' · hors catalogue'}
                   </div>
                 </div>
                 <span className="mono" style={{ fontWeight: 600 }}>
-                  {l.prixUnitaire == null ? '—' : euro(l.quantite * l.prixUnitaire)}
+                  {l.prixUnitaire == null ? '—' : euro(commande.remiseAssociation
+                    ? Math.round(l.quantite * l.prixUnitaire * 90) / 100
+                    : l.quantite * l.prixUnitaire)}
                 </span>
                 {!verrouillee && (
                   <button type="button" className="discret" aria-label={`Retirer ${l.libelle}`}

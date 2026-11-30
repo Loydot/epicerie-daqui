@@ -38,8 +38,11 @@ export const totalLignes = (lignes: LigneCommande[]): number =>
   lignes.reduce((t, l) => t + l.quantite * (l.prixUnitaire ?? 0), 0)
 
 export const totalCommande = (lignes: LigneCommande[], remiseAssociation = false): number => {
-  const total = totalLignes(lignes)
-  return remiseAssociation ? Math.round(total * 90) / 100 : total
+  if (!remiseAssociation) return totalLignes(lignes)
+  return lignes.reduce((total, ligne) => {
+    const montant = ligne.quantite * (ligne.prixUnitaire ?? 0)
+    return total + Math.round(montant * 90) / 100
+  }, 0)
 }
 
 /**
