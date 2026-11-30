@@ -93,12 +93,15 @@ function ListeFactures({ type }: { type: TypeDocument }) {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="mono" style={{ fontWeight: 600 }}>
-                    {euro(totaux(litLignes(f), franchise).ttc)}
+                    {euro(totaux(litLignes(f), franchise, f.remiseAssociation ?? false).ttc)}
                   </div>
                   {devis ? (
-                    <span className={`etiquette ${f.lien ? 'ok' : f.echeance && f.echeance < aujourdhui() ? '' : 'accent'}`}>
-                      {f.lien ? 'Accepté · facturé' : f.echeance && f.echeance < aujourdhui() ? 'Expiré' : 'En attente'}
-                    </span>
+                    <>
+                      {f.remiseAssociation && <span className="etiquette ok">Association −10 %</span>}
+                      <span className={`etiquette ${f.lien ? 'ok' : f.echeance && f.echeance < aujourdhui() ? '' : 'accent'}`}>
+                        {f.lien ? 'Accepté · facturé' : f.echeance && f.echeance < aujourdhui() ? 'Expiré' : 'En attente'}
+                      </span>
+                    </>
                   ) : (
                     <span className={`etiquette ${f.acquittee ? 'ok' : 'alerte'}`}>
                       {f.acquittee ? 'Payée' : 'À payer'}
