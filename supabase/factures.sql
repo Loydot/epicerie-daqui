@@ -23,6 +23,7 @@ create table if not exists factures (
   lignes text not null default '[]',
   mode_paiement text not null default '',
   acquittee integer not null default 0,
+  remise_association boolean not null default false,
   note text not null default '',
   cree_le timestamptz not null default now(),
   maj_le timestamptz not null default now(),

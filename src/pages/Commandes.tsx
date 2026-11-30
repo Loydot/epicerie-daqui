@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, uid } from '../db/db'
 import type { Client, ModeRemise } from '../db/types'
 import { dateFr, euro, normalise, nombre } from '../lib/format'
-import { enCours, motRemise, nomStatut, tonStatut, totalLignes } from '../lib/commandes'
+import { enCours, motRemise, nomStatut, tonStatut, totalCommande } from '../lib/commandes'
 import { useOperateur } from '../lib/operateur'
 import { IconePlus, IconeRecherche, IconeRegistre, IconeValide } from '../components/Icones'
 
@@ -220,7 +220,7 @@ export default function Commandes() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="mono" style={{ fontWeight: 600 }}>
-                      {siennes.length ? euro(totalLignes(siennes)) : '—'}
+                      {siennes.length ? euro(totalCommande(siennes, c.remiseAssociation)) : '—'}
                     </div>
                     <span className={`etiquette ${tonStatut(c.statut)}`}>{nomStatut(c.statut, c.mode)}</span>
                   </div>

@@ -8,7 +8,7 @@ import { texteEtiquettePum } from './mesure'
 import { logoPourPdf, RAPPORT } from './logo'
 import type { Commande, Facture, LigneCommande, LigneFacture } from '../db/types'
 import { montantsLigne, totaux, type Entreprise } from './factures'
-import { motRemise, nomStatut, totalLignes } from './commandes'
+import { motRemise, nomStatut, totalCommande, totalLignes } from './commandes'
 
 const MARGE = 14
 
@@ -341,7 +341,8 @@ export async function bonDeCommandePdf(d: DonneesBon): Promise<void> {
     doc.text(`${mots.date} : ${dateFr(d.commande.dateRetrait)}`, droite, y + 20, { align: 'right' })
   }
 
-  const total = totalLignes(d.lignes)
+  const totalAvantRemise = totalLignes(d.lignes)
+  const total = totalCommande(d.lignes, d.commande.remiseAssociation)
   autoTable(doc, {
     ...styleTable,
     startY: Math.max(basGauche, y + 20) + 10,
@@ -357,7 +358,9 @@ export async function bonDeCommandePdf(d: DonneesBon): Promise<void> {
       l.prixUnitaire == null ? 'à définir' : euro(l.prixUnitaire),
       l.prixUnitaire == null ? '—' : euro(l.quantite * l.prixUnitaire),
     ]),
-    foot: [['Total', '', '', euro(total)]],
+    foot: d.commande.remiseAssociation
+      ? [['Sous-total', '', '', euro(totalAvantRemise)], ['Remise association (10 %)', '', '', `−${euro(totalAvantRemise - total)}`], ['Total à payer', '', '', euro(total)]]
+      : [['Total', '', '', euro(total)]],
     footStyles: { fillColor: [238, 241, 245], textColor: 20, fontStyle: 'bold', halign: 'right' },
   })
 
@@ -402,7 +405,8 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
   const doc = new jsPDF()
   const logo = await logoPourPdf()
   const franchise = e.franchiseTva === '1'
-  const t = totaux(lignes, franchise)
+  const avantRemise = totaux(lignes, franchise)
+  const t = totaux(lignes, franchise, f.remiseAssociation ?? false)
   const largeur = doc.internal.pageSize.getWidth()
   const droite = largeur - MARGE
 
@@ -472,7 +476,9 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
   let fin = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
 
   // Récapitulatif aligné à droite.
-  const recap: Array<[string, string, boolean?]> = [['Total HT', euro(t.ht)]]
+  const recap: Array<[string, string, boolean?]> = []
+  if (f.remiseAssociation) recap.push(['Sous-total TTC', euro(avantRemise.ttc)], ['Remise association (10 %)', `−${euro(avantRemise.ttc - t.ttc)}`])
+  recap.push(['Total HT', euro(t.ht)])
   if (!franchise) for (const d of t.parTaux) recap.push([`TVA ${taux(d.taux)} sur ${euro(d.base)}`, euro(d.montant)])
   recap.push(['Total TTC', euro(t.ttc), true])
   for (const [libelle, valeur, fort] of recap) {

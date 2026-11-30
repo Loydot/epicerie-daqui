@@ -69,7 +69,8 @@ export default function FactureDetail() {
 
   const franchise = entreprise.franchiseTva === '1'
   const lignes = litLignes(facture)
-  const t = totaux(lignes, franchise)
+  const avantRemise = totaux(lignes, franchise)
+  const t = totaux(lignes, franchise, facture.remiseAssociation ?? false)
 
   const maj = (modifs: Partial<Facture>) => void db.factures.update(facture.id, modifs)
   const majLignes = (nouvelles: LigneFacture[]) => maj({ lignes: JSON.stringify(nouvelles) })
@@ -284,6 +285,14 @@ export default function FactureDetail() {
       </div>
 
       <div className="carte pile">
+        <label className="ligne" style={{ gap: 10 }}>
+          <input type="checkbox" style={{ width: 'auto' }} checked={facture.remiseAssociation ?? false}
+            onChange={(e) => maj({ remiseAssociation: e.target.checked })} />
+          <span>{devis ? 'Devis' : 'Document'} pour une association : remise de 10 %</span>
+        </label>
+        {facture.remiseAssociation && <div className="ligne-espace petit">
+          <span>Remise association (10 %)</span><span className="mono">−{euro(avantRemise.ttc - t.ttc)} TTC</span>
+        </div>}
         <div className="ligne-espace"><span>Total HT</span><span className="mono">{euro(t.ht)}</span></div>
         {!franchise && t.parTaux.map((d) => (
           <div key={d.taux} className="ligne-espace petit doux">

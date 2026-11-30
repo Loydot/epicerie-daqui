@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, uid } from '../db/db'
 import type { ModeRemise, StatutCommande } from '../db/types'
 import { dateHeureFr, euro, nombre, normalise } from '../lib/format'
-import { changeStatut, motRemise, nomStatut, STATUTS, tonStatut, totalLignes } from '../lib/commandes'
+import { changeStatut, motRemise, nomStatut, STATUTS, tonStatut, totalCommande, totalLignes } from '../lib/commandes'
 import {
   IconeBoite, IconeCorbeille, IconeExport, IconePlus, IconeRecherche, IconeValide,
 } from '../components/Icones'
@@ -88,7 +88,8 @@ export default function CommandeDetail() {
     })
   }
 
-  const total = totalLignes(lignes)
+  const totalAvantRemise = totalLignes(lignes)
+  const total = totalCommande(lignes, commande.remiseAssociation)
   const sansPrix = lignes.filter((l) => l.prixUnitaire == null).length
 
   return (
@@ -167,6 +168,20 @@ export default function CommandeDetail() {
             </span>
           </div>
         )}
+      </div>
+
+      <div className="carte pile">
+        <label className="ligne" style={{ gap: 10 }}>
+          <input type="checkbox" style={{ width: 'auto' }} checked={commande.remiseAssociation ?? false}
+            onChange={(e) => void db.commandes.update(commande.id, { remiseAssociation: e.target.checked })} />
+          <span>Commande pour une association : remise de 10 %</span>
+        </label>
+        {commande.remiseAssociation && <div className="ligne-espace petit">
+          <span>Remise (10 %)</span><span className="mono">−{euro(totalAvantRemise - total)}</span>
+        </div>}
+        <div className="ligne-espace" style={{ fontWeight: 700 }}>
+          <span>Total à payer</span><span className="mono">{euro(total)}</span>
+        </div>
       </div>
 
       {!verrouillee && (

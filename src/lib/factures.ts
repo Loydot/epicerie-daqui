@@ -91,7 +91,7 @@ export function montantsLigne(l: LigneFacture, franchise: boolean): { ht: number
   return { ttc, ht: arrondi(ttc / (1 + taux / 100)) }
 }
 
-export function totaux(lignes: LigneFacture[], franchise: boolean): Totaux {
+export function totaux(lignes: LigneFacture[], franchise: boolean, remiseAssociation = false): Totaux {
   // Par taux : base HT = somme des HT des lignes (le document s'additionne),
   // TVA = TTC encaissé moins cette base.
   const parTaux = new Map<number, { ht: number; ttc: number }>()
@@ -101,10 +101,15 @@ export function totaux(lignes: LigneFacture[], franchise: boolean): Totaux {
     const cumul = parTaux.get(taux) ?? { ht: 0, ttc: 0 }
     parTaux.set(taux, { ht: cumul.ht + m.ht, ttc: cumul.ttc + m.ttc })
   }
+  const facteur = remiseAssociation ? 0.9 : 1
   const detail = [...parTaux.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([taux, c]) => ({ taux, base: arrondi(c.ht), montant: arrondi(c.ttc - c.ht) }))
-  const ttc = arrondi([...parTaux.values()].reduce((s, c) => s + c.ttc, 0))
+    .map(([taux, c]) => {
+      const ht = arrondi(c.ht * facteur)
+      const ttc = arrondi(c.ttc * facteur)
+      return { taux, base: ht, montant: arrondi(ttc - ht) }
+    })
+  const ttc = arrondi(detail.reduce((s, d) => s + d.base + d.montant, 0))
   const ht = arrondi(detail.reduce((s, d) => s + d.base, 0))
   return { ht, tva: arrondi(ttc - ht), ttc, parTaux: detail }
 }
@@ -151,7 +156,7 @@ export async function nouveauDocument(type: TypeDocument, date: string): Promise
     echeance: type === 'devis' ? ajouteJours(date, VALIDITE_DEVIS_JOURS) : '',
     clientNom: '', clientAdresse: '', clientCodePostal: '', clientVille: '',
     clientTelephone: '', clientEmail: '', clientSiret: '', clientTva: '',
-    lignes: '[]', modePaiement: '', acquittee: 0, note: '', creeLe: new Date().toISOString(),
+    lignes: '[]', modePaiement: '', acquittee: 0, remiseAssociation: false, note: '', creeLe: new Date().toISOString(),
   }
 }
 
@@ -167,7 +172,7 @@ export async function factureDepuisDevis(devis: Facture, date: string): Promise<
     clientCodePostal: devis.clientCodePostal, clientVille: devis.clientVille,
     clientTelephone: devis.clientTelephone, clientEmail: devis.clientEmail,
     clientSiret: devis.clientSiret, clientTva: devis.clientTva,
-    lignes: devis.lignes, note: devis.note,
+    lignes: devis.lignes, remiseAssociation: devis.remiseAssociation ?? false, note: devis.note,
   })
   await db.transaction('rw', db.factures, async () => {
     await db.factures.add(f)

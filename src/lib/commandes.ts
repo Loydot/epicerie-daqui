@@ -37,6 +37,11 @@ export const enCours = (s: StatutCommande): boolean =>
 export const totalLignes = (lignes: LigneCommande[]): number =>
   lignes.reduce((t, l) => t + l.quantite * (l.prixUnitaire ?? 0), 0)
 
+export const totalCommande = (lignes: LigneCommande[], remiseAssociation = false): number => {
+  const total = totalLignes(lignes)
+  return remiseAssociation ? Math.round(total * 90) / 100 : total
+}
+
 /**
  * Change le statut d'une commande, en gérant la sortie de stock.
  *

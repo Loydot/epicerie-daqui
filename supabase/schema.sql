@@ -172,6 +172,7 @@ create table if not exists commandes (
   statut text not null default 'a_commander',
   note text not null default '',
   operateur text not null default '',
+  remise_association boolean not null default false,
   retire_le text not null default '',
   maj_le timestamptz not null default now(),
   supprime boolean not null default false

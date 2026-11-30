@@ -192,6 +192,8 @@ export interface Commande extends Synchronisable {
   statut: StatutCommande
   note: string
   operateur: string
+  /** Remise commerciale de 10 % réservée aux associations. */
+  remiseAssociation?: boolean
   /** Horodatage de la remise au client, qui a déclenché la sortie de stock. */
   retireLe: string
 }
@@ -279,6 +281,8 @@ export interface Facture extends Synchronisable {
   modePaiement: string
   /** 1 quand la facture est réglée. */
   acquittee: number
+  /** Remise commerciale de 10 % réservée aux associations. */
+  remiseAssociation?: boolean
   note: string
   creeLe: string
 }
