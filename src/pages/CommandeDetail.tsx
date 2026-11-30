@@ -210,7 +210,14 @@ export default function CommandeDetail() {
                       {[p.marque, p.contenance].filter(Boolean).join(' · ') || p.ean}
                     </div>
                   </div>
-                  <span className="mono">{euro(p.prixVente)}</span>
+                  <span className="mono" style={{ textAlign: 'right' }}>
+                    {euro(p.prixVente)}
+                    {commande.remiseAssociation && p.prixVente != null && (
+                      <span className="petit doux" style={{ display: 'block' }}>
+                        Asso : {euro(Math.round(p.prixVente * 90) / 100)}
+                      </span>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
