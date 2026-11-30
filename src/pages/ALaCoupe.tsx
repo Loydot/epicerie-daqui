@@ -133,16 +133,25 @@ function LectureAllergenes({ id, photo, valeur, surValeur }: {
 }) {
   const [enCours, setEnCours] = useState(false)
   const [etat, setEtat] = useState('')
+  const [texteLu, setTexteLu] = useState('')
   const analyse = async () => {
     if (!photo) return
     setEnCours(true)
     setEtat('Démarrage de la lecture…')
     try {
       const { litAllergenesEtiquette } = await import('../lib/allergenes')
-      const trouves = await litAllergenesEtiquette(photo, setEtat)
-      if (trouves.length) surValeur(trouves.join(', '))
-      setEtat(trouves.length
-        ? `${trouves.length} piste${trouves.length > 1 ? 's' : ''} détectée${trouves.length > 1 ? 's' : ''} — vérifie la liste sur l'étiquette.`
+      const lecture = await litAllergenesEtiquette(photo, setEtat)
+      setTexteLu(lecture.texte)
+      if (lecture.allergenes.length) {
+        // Une nouvelle lecture complète la saisie : elle ne remplace jamais
+        // les allergènes déjà notés manuellement.
+        const dejaSaisis = valeur.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
+        const cles = new Set(dejaSaisis.map(normalise))
+        const ajoutes = lecture.allergenes.filter((x) => !cles.has(normalise(x)))
+        if (ajoutes.length) surValeur([...dejaSaisis, ...ajoutes].join(', '))
+      }
+      setEtat(lecture.allergenes.length
+        ? `${lecture.allergenes.length} allergène${lecture.allergenes.length > 1 ? 's' : ''} possible${lecture.allergenes.length > 1 ? 's' : ''} détecté${lecture.allergenes.length > 1 ? 's' : ''} — à vérifier sur l'étiquette.`
         : "Aucun allergène reconnu : vérifie l'étiquette et complète la liste toi-même.")
     } catch {
       setEtat("Lecture impossible. Vérifie la connexion, puis réessaie ou saisis les allergènes manuellement.")
@@ -160,6 +169,12 @@ function LectureAllergenes({ id, photo, valeur, surValeur }: {
         <textarea id={id} rows={2} value={valeur} placeholder="Ex. lait, moutarde, fruits à coque…"
           onChange={(e) => surValeur(e.target.value)} />
       </div>
+      {texteLu && (
+        <details>
+          <summary className="petit">Afficher le texte lu sur l'étiquette</summary>
+          <textarea aria-label="Texte reconnu sur l'étiquette" rows={6} value={texteLu} readOnly />
+        </details>
+      )}
       <p className="petit doux">La détection peut se tromper ou en manquer. Vérifie toujours la liste d'ingrédients sur la photo.</p>
       {etat && !enCours && <p className="petit doux" role="status">{etat}</p>}
     </div>
