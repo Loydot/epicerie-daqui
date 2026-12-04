@@ -158,7 +158,13 @@ async function recoit(): Promise<number> {
   let total = 0
 
   for (const nom of TABLES_SYNCHRONISEES) {
-    const depuis = litCurseur(nom)
+    const table = db.table(nom)
+    // Si le navigateur a vidé cette table locale mais gardé son curseur dans
+    // localStorage, repartir de la date zéro pour la recharger depuis le serveur.
+    // Le curseur ordinaire ne sert qu'aux mises à jour incrémentales après ça.
+    const depuis = (await table.count()) === 0
+      ? '1970-01-01T00:00:00Z'
+      : litCurseur(nom)
     const { data, error } = await supabase
       .from(distante(nom))
       .select('*')
@@ -169,7 +175,6 @@ async function recoit(): Promise<number> {
     if (error) throw new Error(`réception ${nom} : ${error.message}`)
     if (!data?.length) continue
 
-    const table = db.table(nom)
     const cle = CLE_PRIMAIRE[nom]
 
     await pendantApplicationDuServeur(async () => {
