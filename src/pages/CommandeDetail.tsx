@@ -4,8 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, uid } from '../db/db'
 import type { ModeRemise, StatutCommande } from '../db/types'
 import { dateHeureFr, euro, nombre, normalise } from '../lib/format'
-import { LIBELLE_REMISE_ASSOCIATION } from '../lib/factures'
-import { changeStatut, motRemise, nomStatut, STATUTS, tonStatut, totalCommande, totalLignes } from '../lib/commandes'
+import { LIBELLE_REMISE_ARTICLES } from '../lib/factures'
+import {
+  changeStatut, motRemise, nomStatut, STATUTS, tauxRemiseCommande, tonStatut,
+  totalCommande,
+} from '../lib/commandes'
 import {
   IconeBoite, IconeCorbeille, IconeExport, IconePlus, IconeRecherche, IconeValide,
 } from '../components/Icones'
@@ -49,7 +52,7 @@ export default function CommandeDetail() {
   const ajouteProduit = async (produitId: string, nom: string, prix: number | null) => {
     await db.lignesCommande.add({
       id: uid(), commandeId: commande.id, produitId,
-      libelle: nom, quantite: Math.max(1, quantite), prixUnitaire: prix,
+      libelle: nom, quantite: Math.max(1, quantite), prixUnitaire: prix, remisePourcent: 0,
     })
     setRecherche('')
     setQuantite(1)
@@ -60,7 +63,7 @@ export default function CommandeDetail() {
     if (!libelle) return
     await db.lignesCommande.add({
       id: uid(), commandeId: commande.id, produitId: '',
-      libelle, quantite: Math.max(1, quantite), prixUnitaire: null,
+      libelle, quantite: Math.max(1, quantite), prixUnitaire: null, remisePourcent: 0,
     })
     setLibelleLibre('')
     setQuantite(1)
@@ -89,8 +92,9 @@ export default function CommandeDetail() {
     })
   }
 
-  const totalAvantRemise = totalLignes(lignes)
+  const totalAvantRemise = totalCommande(lignes, commande.remiseAssociation, false)
   const total = totalCommande(lignes, commande.remiseAssociation)
+  const montantRemises = totalAvantRemise - total
   const sansPrix = lignes.filter((l) => l.prixUnitaire == null).length
 
   return (
@@ -172,13 +176,8 @@ export default function CommandeDetail() {
       </div>
 
       <div className="carte pile">
-        <label className="ligne" style={{ gap: 10 }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={commande.remiseAssociation ?? false}
-            onChange={(e) => void db.commandes.update(commande.id, { remiseAssociation: e.target.checked })} />
-          <span>Commande pour une association : remise de 10 %</span>
-        </label>
-        {commande.remiseAssociation && <div className="ligne-espace petit">
-          <span>{LIBELLE_REMISE_ASSOCIATION}</span><span className="mono">-{euro(totalAvantRemise - total)}</span>
+        {montantRemises > 0 && <div className="ligne-espace petit">
+          <span>{LIBELLE_REMISE_ARTICLES}</span><span className="mono">-{euro(montantRemises)}</span>
         </div>}
         <div className="ligne-espace" style={{ fontWeight: 700 }}>
           <span>Total à payer</span><span className="mono">{euro(total)}</span>
@@ -213,11 +212,6 @@ export default function CommandeDetail() {
                   </div>
                   <span className="mono" style={{ textAlign: 'right' }}>
                     {euro(p.prixVente)}
-                    {commande.remiseAssociation && p.prixVente != null && (
-                      <span className="petit doux" style={{ display: 'block' }}>
-                        Asso : {euro(Math.round(p.prixVente * 90) / 100)}
-                      </span>
-                    )}
                   </span>
                 </button>
               ))}
@@ -255,16 +249,28 @@ export default function CommandeDetail() {
                   <div className="item-nom">{l.libelle}</div>
                   <div className="petit doux">
                     {nombre(l.quantite)} × {l.prixUnitaire == null ? 'prix à définir' : euro(l.prixUnitaire)}
-                    {commande.remiseAssociation && l.prixUnitaire != null && (
-                      <> · association : {euro(Math.round(l.prixUnitaire * 90) / 100)} / unité</>
-                    )}
                     {!l.produitId && ' · hors catalogue'}
                   </div>
                 </div>
-                <span className="mono" style={{ fontWeight: 600 }}>
-                  {l.prixUnitaire == null ? '—' : euro(commande.remiseAssociation
-                    ? Math.round(l.quantite * l.prixUnitaire * 90) / 100
-                    : l.quantite * l.prixUnitaire)}
+                <label className="petit" style={{ width: 88, flex: '0 0 88px' }}>
+                  Remise %
+                  <input type="number" min="0" max="100" step="0.5" inputMode="decimal"
+                    aria-label={`Remise sur ${l.libelle} en pourcentage`}
+                    value={tauxRemiseCommande(l, commande.remiseAssociation)}
+                    onChange={(e) => {
+                      const taux = Number(e.target.value)
+                      void db.lignesCommande.update(l.id, {
+                        remisePourcent: Number.isFinite(taux) ? Math.min(100, Math.max(0, taux)) : 0,
+                      })
+                    }} />
+                </label>
+                <span className="mono" style={{ fontWeight: 600, textAlign: 'right' }}>
+                  {l.prixUnitaire == null ? '—' : <>
+                    {tauxRemiseCommande(l, commande.remiseAssociation) > 0 && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
+                      {euro(Math.round(l.quantite * l.prixUnitaire * 100) / 100)}
+                    </span>}
+                    {euro(Math.round(l.quantite * l.prixUnitaire * (100 - tauxRemiseCommande(l, commande.remiseAssociation))) / 100)}
+                  </>}
                 </span>
                 {!verrouillee && (
                   <button type="button" className="discret" aria-label={`Retirer ${l.libelle}`}

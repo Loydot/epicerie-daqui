@@ -207,6 +207,8 @@ export default function Commandes() {
             {affichees.map((c) => {
               const siennes = lignes.filter((l) => l.commandeId === c.id)
               const cl = client(c.clientId)
+              const total = totalCommande(siennes, c.remiseAssociation)
+              const avantRemise = totalCommande(siennes, c.remiseAssociation, false)
               return (
                 <Link key={c.id} to={`/commande/${c.id}`} className="item">
                   <div className="item-corps">
@@ -220,8 +222,9 @@ export default function Commandes() {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div className="mono" style={{ fontWeight: 600 }}>
-                      {siennes.length ? euro(totalCommande(siennes, c.remiseAssociation)) : '—'}
+                      {siennes.length ? euro(total) : '—'}
                     </div>
+                    {total < avantRemise && <span className="etiquette ok">Remise articles</span>}
                     <span className={`etiquette ${tonStatut(c.statut)}`}>{nomStatut(c.statut, c.mode)}</span>
                   </div>
                 </Link>

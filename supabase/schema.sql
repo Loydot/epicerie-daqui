@@ -185,6 +185,7 @@ create table if not exists lignes_commande (
   libelle text not null default '',
   quantite numeric not null default 1,
   prix_unitaire numeric,
+  remise_pourcent numeric check (remise_pourcent is null or (remise_pourcent >= 0 and remise_pourcent <= 100)),
   maj_le timestamptz not null default now(),
   supprime boolean not null default false
 );

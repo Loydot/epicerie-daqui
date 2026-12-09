@@ -7,8 +7,8 @@ import { nomSection } from './sections'
 import { texteEtiquettePum } from './mesure'
 import { logoPourPdf, RAPPORT } from './logo'
 import type { Commande, Facture, LigneCommande, LigneFacture } from '../db/types'
-import { LIBELLE_REMISE_ASSOCIATION, montantsLigne, totaux, type Entreprise } from './factures'
-import { motRemise, nomStatut, totalCommande, totalLignes } from './commandes'
+import { LIBELLE_REMISE_ARTICLES, montantsLigne, tauxRemiseFacture, totaux, type Entreprise } from './factures'
+import { motRemise, nomStatut, tauxRemiseCommande, totalCommande } from './commandes'
 
 const MARGE = 14
 
@@ -341,26 +341,31 @@ export async function bonDeCommandePdf(d: DonneesBon): Promise<void> {
     doc.text(`${mots.date} : ${dateFr(d.commande.dateRetrait)}`, droite, y + 20, { align: 'right' })
   }
 
-  const totalAvantRemise = totalLignes(d.lignes)
+  const totalAvantRemise = totalCommande(d.lignes, d.commande.remiseAssociation, false)
   const total = totalCommande(d.lignes, d.commande.remiseAssociation)
+  const montantRemises = totalAvantRemise - total
   autoTable(doc, {
     ...styleTable,
     startY: Math.max(basGauche, y + 20) + 10,
-    head: [['Article', 'Qté', 'Prix unitaire', 'Total']],
+    head: [['Article', 'Qté', 'Prix unitaire', 'Remise', 'Total']],
     columnStyles: {
       1: { cellWidth: 18, halign: 'right' },
       2: { cellWidth: 30, halign: 'right' },
-      3: { cellWidth: 30, halign: 'right' },
+      3: { cellWidth: 22, halign: 'right' },
+      4: { cellWidth: 30, halign: 'right' },
     },
-    body: d.lignes.map((l) => [
-      l.libelle,
-      nombre(l.quantite),
-      l.prixUnitaire == null ? 'à définir' : euro(l.prixUnitaire),
-      l.prixUnitaire == null ? '—' : euro(l.quantite * l.prixUnitaire),
-    ]),
-    foot: d.commande.remiseAssociation
-      ? [['Sous-total', '', '', euro(totalAvantRemise)], [LIBELLE_REMISE_ASSOCIATION, '', '', `-${euro(totalAvantRemise - total)}`], ['Total à payer', '', '', euro(total)]]
-      : [['Total', '', '', euro(total)]],
+    body: d.lignes.map((l) => {
+      const remise = tauxRemiseCommande(l, d.commande.remiseAssociation)
+      const brut = l.quantite * (l.prixUnitaire ?? 0)
+      const net = Math.round(brut * (100 - remise)) / 100
+      return [
+        l.libelle, nombre(l.quantite), l.prixUnitaire == null ? 'à définir' : euro(l.prixUnitaire),
+        remise > 0 ? `${nombre(remise)} %` : '—', l.prixUnitaire == null ? '—' : euro(net),
+      ]
+    }),
+    foot: montantRemises > 0
+      ? [['Sous-total', '', '', '', euro(totalAvantRemise)], [LIBELLE_REMISE_ARTICLES, '', '', '', `-${euro(montantRemises)}`], ['Total à payer', '', '', '', euro(total)]]
+      : [['Total', '', '', '', euro(total)]],
     footStyles: { fillColor: [238, 241, 245], textColor: 20, fontStyle: 'bold', halign: 'right' },
   })
 
@@ -405,7 +410,7 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
   const doc = new jsPDF()
   const logo = await logoPourPdf()
   const franchise = e.franchiseTva === '1'
-  const avantRemise = totaux(lignes, franchise)
+  const avantRemise = totaux(lignes, franchise, false, false)
   const t = totaux(lignes, franchise, f.remiseAssociation ?? false)
   const largeur = doc.internal.pageSize.getWidth()
   const droite = largeur - MARGE
@@ -457,19 +462,23 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
     ...styleTable,
     startY: debut,
     head: [franchise
-      ? ['Désignation', 'Qté', 'Prix unitaire', 'Total']
-      : ['Désignation', 'Qté', 'Prix unit. HT', 'TVA', 'Total HT']],
+      ? ['Désignation', 'Qté', 'Prix unitaire', 'Remise', 'Total']
+      : ['Désignation', 'Qté', 'Prix unit. HT', 'TVA', 'Remise', 'Total HT']],
     columnStyles: franchise
-      ? { 1: { cellWidth: 18, halign: 'right' }, 2: { cellWidth: 30, halign: 'right' }, 3: { cellWidth: 30, halign: 'right' } }
+      ? { 1: { cellWidth: 16, halign: 'right' }, 2: { cellWidth: 26, halign: 'right' }, 3: { cellWidth: 20, halign: 'right' }, 4: { cellWidth: 28, halign: 'right' } }
       : {
-        1: { cellWidth: 16, halign: 'right' }, 2: { cellWidth: 28, halign: 'right' },
-        3: { cellWidth: 18, halign: 'right' }, 4: { cellWidth: 28, halign: 'right' },
+        1: { cellWidth: 14, halign: 'right' }, 2: { cellWidth: 25, halign: 'right' },
+        3: { cellWidth: 16, halign: 'right' }, 4: { cellWidth: 18, halign: 'right' },
+        5: { cellWidth: 27, halign: 'right' },
       },
     body: lignes.map((l) => {
       const base = [l.libelle, nombre(l.quantite, Number.isInteger(l.quantite) ? 0 : 2), euro(l.prixHT)]
-      const m = montantsLigne(l, franchise)
+      const remise = tauxRemiseFacture(l, f.remiseAssociation ?? false)
+      const m = montantsLigne(l, franchise, remise)
       const total = euro(franchise ? m.ttc : m.ht)
-      return franchise ? [...base, total] : [...base, taux(l.tva), total]
+      return franchise
+        ? [...base, remise > 0 ? taux(remise) : '—', total]
+        : [...base, taux(l.tva), remise > 0 ? taux(remise) : '—', total]
     }),
   })
 
@@ -477,9 +486,9 @@ export async function facturePdf(f: Facture, lignes: LigneFacture[], e: Entrepri
 
   // Récapitulatif aligné à droite.
   const recap: Array<[string, string, boolean?]> = []
-  if (f.remiseAssociation) recap.push(
+  if (avantRemise.ttc > t.ttc) recap.push(
     ['Sous-total TTC', euro(avantRemise.ttc)],
-    [LIBELLE_REMISE_ASSOCIATION, `-${euro(avantRemise.ttc - t.ttc)} TTC`],
+    [LIBELLE_REMISE_ARTICLES, `-${euro(avantRemise.ttc - t.ttc)} TTC`],
   )
   recap.push(['Total HT', euro(t.ht)])
   if (!franchise) for (const d of t.parTaux) recap.push([`TVA ${taux(d.taux)} sur ${euro(d.base)}`, euro(d.montant)])

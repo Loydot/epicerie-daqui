@@ -475,6 +475,8 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .f-grille { grid-template-columns: 1fr; } }
 
 .f-ligne { border-top: 1px solid var(--bord); padding-top: 12px; }
+.f-remise { width: 88px; flex: 0 0 88px; margin: 0; }
+.f-remise input { min-height: 42px; padding: 6px 8px; }
 .f-resultats { max-height: 360px; overflow-y: auto; }
 .f-resultats > .item { flex: 0 0 auto; min-height: 58px; padding: 9px 8px; }
 .f-chiffres { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: end; }

@@ -37,11 +37,19 @@ export const enCours = (s: StatutCommande): boolean =>
 export const totalLignes = (lignes: LigneCommande[]): number =>
   lignes.reduce((t, l) => t + l.quantite * (l.prixUnitaire ?? 0), 0)
 
-export const totalCommande = (lignes: LigneCommande[], remiseAssociation = false): number => {
-  if (!remiseAssociation) return totalLignes(lignes)
+export const tauxRemiseCommande = (ligne: LigneCommande, ancienneRemiseAssociation = false): number => {
+  const taux = ligne.remisePourcent ?? (ancienneRemiseAssociation ? 10 : 0)
+  return Math.min(100, Math.max(0, Number.isFinite(taux) ? taux : 0))
+}
+
+export const totalCommande = (
+  lignes: LigneCommande[], ancienneRemiseAssociation = false, appliquerRemises = true,
+): number => {
+  if (!appliquerRemises && !ancienneRemiseAssociation) return totalLignes(lignes)
   return lignes.reduce((total, ligne) => {
     const montant = ligne.quantite * (ligne.prixUnitaire ?? 0)
-    return total + Math.round(montant * 90) / 100
+    const taux = appliquerRemises ? tauxRemiseCommande(ligne, ancienneRemiseAssociation) : 0
+    return total + Math.round(montant * (100 - taux)) / 100
   }, 0)
 }
 

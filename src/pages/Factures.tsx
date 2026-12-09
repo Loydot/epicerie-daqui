@@ -5,7 +5,7 @@ import { db, setReglage } from '../db/db'
 import type { TypeDocument } from '../db/types'
 import { aujourdhui, dateFr, euro, normalise } from '../lib/format'
 import {
-  CHAMPS_ENTREPRISE, cleEntreprise, ENTREPRISE_DEFAUT, LIBELLE_REMISE_ASSOCIATION, litEntreprise, litLignes, nouveauDocument,
+  CHAMPS_ENTREPRISE, cleEntreprise, ENTREPRISE_DEFAUT, LIBELLE_REMISE_ARTICLES, litEntreprise, litLignes, nouveauDocument,
   totaux, type Entreprise,
 } from '../lib/factures'
 import { IconePlus, IconeRecherche, IconeRegistre } from '../components/Icones'
@@ -85,19 +85,23 @@ function ListeFactures({ type }: { type: TypeDocument }) {
           </div>
         ) : (
           <div className="liste">
-            {affichees.map((f) => (
-              <Link key={f.id} to={`/facture/${f.id}`} className="item">
+            {affichees.map((f) => {
+              const lignes = litLignes(f)
+              const total = totaux(lignes, franchise, f.remiseAssociation ?? false)
+              const avantRemise = totaux(lignes, franchise, false, false)
+              const avecRemise = total.ttc < avantRemise.ttc
+              return <Link key={f.id} to={`/facture/${f.id}`} className="item">
                 <div className="item-corps">
                   <div className="item-nom">{f.clientNom || 'Client à renseigner'}</div>
                   <div className="petit doux mono">N° {f.numero} · {dateFr(f.date)}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="mono" style={{ fontWeight: 600 }}>
-                    {euro(totaux(litLignes(f), franchise, f.remiseAssociation ?? false).ttc)}
+                    {euro(total.ttc)}
                   </div>
                   {devis ? (
                     <>
-                      {f.remiseAssociation && <span className="etiquette ok">{LIBELLE_REMISE_ASSOCIATION}</span>}
+                      {avecRemise && <span className="etiquette ok">{LIBELLE_REMISE_ARTICLES}</span>}
                       <span className={`etiquette ${f.lien ? 'ok' : f.echeance && f.echeance < aujourdhui() ? '' : 'accent'}`}>
                         {f.lien ? 'Accepté · facturé' : f.echeance && f.echeance < aujourdhui() ? 'Expiré' : 'En attente'}
                       </span>
@@ -109,7 +113,7 @@ function ListeFactures({ type }: { type: TypeDocument }) {
                   )}
                 </div>
               </Link>
-            ))}
+            })}
           </div>
         )}
       </div>

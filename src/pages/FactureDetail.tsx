@@ -5,8 +5,8 @@ import { db } from '../db/db'
 import type { Facture, LigneFacture } from '../db/types'
 import { aujourdhui, euro, normalise } from '../lib/format'
 import {
-  ENTREPRISE_DEFAUT, estDevis, factureDepuisDevis, LIBELLE_REMISE_ASSOCIATION, litEntreprise, litLignes,
-  montantsLigne, MODES_PAIEMENT, TAUX_TVA, totaux,
+  ENTREPRISE_DEFAUT, estDevis, factureDepuisDevis, LIBELLE_REMISE_ARTICLES, litEntreprise, litLignes,
+  montantsLigne, MODES_PAIEMENT, TAUX_TVA, tauxRemiseFacture, totaux,
 } from '../lib/factures'
 import { IconeBoite, IconeCorbeille, IconeExport, IconePlus, IconeRecherche, IconeScan } from '../components/Icones'
 import Scanner from '../components/Scanner'
@@ -70,8 +70,10 @@ export default function FactureDetail() {
 
   const franchise = entreprise.franchiseTva === '1'
   const lignes = litLignes(facture)
-  const avantRemise = totaux(lignes, franchise)
+  const avantRemise = totaux(lignes, franchise, false, false)
   const t = totaux(lignes, franchise, facture.remiseAssociation ?? false)
+  const montantRemises = avantRemise.ttc - t.ttc
+  const remiseVerrouillee = !estDevis(facture) && facture.acquittee === 1
 
   const maj = (modifs: Partial<Facture>) => void db.factures.update(facture.id, modifs)
   const majLignes = (nouvelles: LigneFacture[]) => maj({ lignes: JSON.stringify(nouvelles) })
@@ -87,7 +89,7 @@ export default function FactureDetail() {
       const tva = p.tva ?? 5.5
       const libelle = [p.nom, p.marque, p.contenance].filter(Boolean).join(' — ')
       majLignes([...lignes, {
-        produitId: p.id, libelle, quantite: 1, tva,
+        produitId: p.id, libelle, quantite: 1, tva, remisePourcent: 0,
         prixHT: p.prixVente == null ? 0 : versHT(p.prixVente, tva),
       }])
     }
@@ -203,10 +205,11 @@ export default function FactureDetail() {
           <div className="pile" style={{ gap: 0 }}>
             <h3 className="section-titre">Articles ajoutés ({lignes.length})</h3>
             {lignes.map((l, i) => {
-              const taux = franchise ? 0 : l.tva
-              const ttc = versTTC(l.prixHT, taux)
+              const tauxTva = franchise ? 0 : l.tva
+              const ttc = versTTC(l.prixHT, tauxTva)
               const montantAvantRemise = montantsLigne(l, franchise)
-              const m = montantsLigne(l, franchise, facture.remiseAssociation ?? false)
+              const tauxRemise = tauxRemiseFacture(l, facture.remiseAssociation ?? false)
+              const m = montantsLigne(l, franchise, tauxRemise)
               return (
                 <div key={`${i}:${lignes.length}:${l.quantite}:${l.prixHT}:${l.tva}`} className="pile f-ligne">
                   <div className="ligne">
@@ -235,7 +238,7 @@ export default function FactureDetail() {
                       <label>{franchise ? 'Prix unitaire' : 'Prix unit. TTC'}</label>
                       <input type="text" inputMode="decimal" className="mono"
                         defaultValue={ttc.toFixed(2).replace('.', ',')}
-                        onBlur={(e) => majLigne(i, { prixHT: versHT(versNombre(e.target.value), taux) })} />
+                        onBlur={(e) => majLigne(i, { prixHT: versHT(versNombre(e.target.value), tauxTva) })} />
                     </div>
                   </div>
                   <div className="ligne-espace">
@@ -250,8 +253,20 @@ export default function FactureDetail() {
                         ))}
                       </select>
                     )}
+                    <label className="petit f-remise">
+                      Remise (%)
+                      <input type="number" min="0" max="100" step="0.5" inputMode="decimal"
+                        aria-label={`Remise sur ${l.libelle} en pourcentage`}
+                        value={tauxRemise}
+                        disabled={remiseVerrouillee}
+                        onChange={(e) => {
+                          const nouveauTaux = Number(e.target.value)
+                          majLigne(i, { remisePourcent: Number.isFinite(nouveauTaux)
+                            ? Math.min(100, Math.max(0, nouveauTaux)) : 0 })
+                        }} />
+                    </label>
                     <span className="mono f-total">
-                      {facture.remiseAssociation && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
+                      {tauxRemise > 0 && <span className="petit doux" style={{ display: 'block', textDecoration: 'line-through' }}>
                         {euro(montantAvantRemise.ttc)}
                       </span>}
                       <strong>{euro(m.ttc)}</strong>
@@ -279,9 +294,6 @@ export default function FactureDetail() {
                   <div className="mono" style={{ fontWeight: 600 }}>
                     {p.prixVente == null ? 'sans prix' : euro(p.prixVente)}
                   </div>
-                  {facture.remiseAssociation && p.prixVente != null && (
-                    <div className="petit doux">Association : {euro(arrondi(p.prixVente * 0.9))}</div>
-                  )}
                   <div className="petit doux">+ Ajouter</div>
                 </div>
               </button>
@@ -291,20 +303,17 @@ export default function FactureDetail() {
         {recherche && resultats.length === 0 && <p className="petit doux">Aucun produit trouvé.</p>}
 
         <button type="button" className="large"
-          onClick={() => majLignes([...lignes, { libelle: '', quantite: 1, prixHT: 0, tva: 5.5 }])}>
+          onClick={() => majLignes([...lignes, { libelle: '', quantite: 1, prixHT: 0, tva: 5.5, remisePourcent: 0 }])}>
           <IconePlus /> Ligne libre (hors catalogue)
         </button>
       </div>
 
       <div className="carte pile">
-        <label className="ligne" style={{ gap: 10 }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={facture.remiseAssociation ?? false}
-            onChange={(e) => maj({ remiseAssociation: e.target.checked })} />
-          <span>{devis ? 'Devis' : 'Document'} pour une association : remise de 10 %</span>
-        </label>
-        {facture.remiseAssociation && <div className="ligne-espace petit">
-          <span>{LIBELLE_REMISE_ASSOCIATION}</span><span className="mono">-{euro(avantRemise.ttc - t.ttc)} TTC</span>
+        <p className="petit doux">Chaque article peut avoir son propre pourcentage de remise.</p>
+        {montantRemises > 0 && <div className="ligne-espace petit">
+          <span>{LIBELLE_REMISE_ARTICLES}</span><span className="mono">-{euro(montantRemises)} TTC</span>
         </div>}
+        {remiseVerrouillee && <p className="petit doux">Cette facture est déjà acquittée : ses remises sont verrouillées.</p>}
         <div className="ligne-espace"><span>Total HT</span><span className="mono">{euro(t.ht)}</span></div>
         {!franchise && t.parTaux.map((d) => (
           <div key={d.taux} className="ligne-espace petit doux">

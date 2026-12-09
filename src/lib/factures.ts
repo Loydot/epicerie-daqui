@@ -1,7 +1,7 @@
 import { db } from '../db/db'
 import type { Facture, LigneFacture, TypeDocument } from '../db/types'
 
-export const LIBELLE_REMISE_ASSOCIATION = 'Remise association (10 %)'
+export const LIBELLE_REMISE_ARTICLES = 'Remises sur les articles'
 
 /**
  * Les informations de l'entreprise qui figurent sur chaque facture.
@@ -86,25 +86,35 @@ export interface Totaux {
  * (prix unitaire TTC arrondi au centime × quantité) et le HT s'en déduit.
  * Partir du HT arrondi puis rajouter la TVA ferait perdre ou gagner un centime.
  */
-export function montantsLigne(
-  l: LigneFacture, franchise: boolean, remiseAssociation = false,
-): { ht: number; ttc: number } {
-  const taux = franchise ? 0 : (l.tva || 0)
-  const unitaireTTC = arrondi((l.prixHT || 0) * (1 + taux / 100))
-  const montantTtc = arrondi((l.quantite || 0) * unitaireTTC)
-  const ttc = remiseAssociation ? arrondi(montantTtc * 0.9) : montantTtc
-  return { ttc, ht: arrondi(ttc / (1 + taux / 100)) }
+export function tauxRemiseFacture(l: LigneFacture, ancienneRemiseAssociation = false): number {
+  const taux = l.remisePourcent ?? (ancienneRemiseAssociation ? 10 : 0)
+  return Math.min(100, Math.max(0, Number.isFinite(taux) ? taux : 0))
 }
 
-export function totaux(lignes: LigneFacture[], franchise: boolean, remiseAssociation = false): Totaux {
+export function montantsLigne(
+  l: LigneFacture, franchise: boolean, remisePourcent = 0,
+): { ht: number; ttc: number } {
+  const tva = franchise ? 0 : (l.tva || 0)
+  const unitaireTTC = arrondi((l.prixHT || 0) * (1 + tva / 100))
+  const montantTtc = arrondi((l.quantite || 0) * unitaireTTC)
+  const remise = Math.min(100, Math.max(0, Number.isFinite(remisePourcent) ? remisePourcent : 0))
+  const ttc = remise > 0 ? arrondi(montantTtc * (100 - remise) / 100) : montantTtc
+  return { ttc, ht: arrondi(ttc / (1 + tva / 100)) }
+}
+
+export function totaux(
+  lignes: LigneFacture[], franchise: boolean,
+  ancienneRemiseAssociation = false, appliquerRemises = true,
+): Totaux {
   // Par taux : base HT = somme des HT des lignes (le document s'additionne),
   // TVA = TTC encaissé moins cette base.
   const parTaux = new Map<number, { ht: number; ttc: number }>()
   for (const l of lignes) {
-    const taux = franchise ? 0 : (l.tva || 0)
-    const m = montantsLigne(l, franchise, remiseAssociation)
-    const cumul = parTaux.get(taux) ?? { ht: 0, ttc: 0 }
-    parTaux.set(taux, { ht: cumul.ht + m.ht, ttc: cumul.ttc + m.ttc })
+    const tauxTva = franchise ? 0 : (l.tva || 0)
+    const remise = appliquerRemises ? tauxRemiseFacture(l, ancienneRemiseAssociation) : 0
+    const m = montantsLigne(l, franchise, remise)
+    const cumul = parTaux.get(tauxTva) ?? { ht: 0, ttc: 0 }
+    parTaux.set(tauxTva, { ht: cumul.ht + m.ht, ttc: cumul.ttc + m.ttc })
   }
   const detail = [...parTaux.entries()]
     .sort((a, b) => a[0] - b[0])

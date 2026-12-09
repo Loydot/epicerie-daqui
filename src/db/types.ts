@@ -207,6 +207,8 @@ export interface LigneCommande extends Synchronisable {
   quantite: number
   /** Prix de vente au moment de la commande, figé pour que le bon reste juste. */
   prixUnitaire: number | null
+  /** Taux de remise sur cette ligne (null sur les anciennes lignes). */
+  remisePourcent?: number | null
 }
 
 export interface Reglage extends Synchronisable {
@@ -225,6 +227,8 @@ export interface LigneFacture {
   prixHT: number
   /** Taux de TVA en %. */
   tva: number
+  /** Taux de remise sur cette ligne ; absent sur les documents plus anciens. */
+  remisePourcent?: number | null
 }
 
 /** Un des rayons de base, ou un rayon ajouté à la main (son nom). */
