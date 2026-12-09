@@ -15,6 +15,10 @@ export function versServeur(nom: string, ligne: Record<string, unknown>): Record
     // Factures créées avant les devis : mêmes raisons qu'au-dessus.
     sortie.type ??= 'facture'
     sortie.lien ??= ''
+    // Cette colonne reste NOT NULL sur les anciens projets Supabase. Certaines
+    // fiches locales historiques ou importées peuvent tout de même la contenir
+    // à null : normaliser avant l'upsert évite de bloquer tout l'envoi.
+    sortie.remise_association ??= false
   }
   if (nom === 'ouvertures') {
     // Compatibilité avec les pièces créées avant l'ajout de leurs photos.
