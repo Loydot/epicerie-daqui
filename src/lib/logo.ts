@@ -17,7 +17,8 @@ let cache: { source: string; jpeg: string } | null = null
 
 /** Version JPEG pour les PDF : jsPDF ne sait pas placer un SVG. */
 export async function logoPourPdf(largeurCible = 600): Promise<string | null> {
-  const source = await getReglage(CLE_LOGO)
+  let source = ''
+  try { source = await getReglage(CLE_LOGO) } catch { return null }
   if (!source) return null
   if (cache?.source === source) return cache.jpeg
   try {

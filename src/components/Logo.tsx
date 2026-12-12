@@ -13,7 +13,11 @@ interface Props {
  * rester lisible en thème sombre. Rien n'est affiché tant qu'il n'y en a pas.
  */
 export default function Logo({ hauteur = 48, className = '' }: Props) {
-  const logo = useLiveQuery(() => getReglage(CLE_LOGO), [], '') ?? ''
+  // Avant la connexion, aucun magasin n'est ouvert : lire ses réglages lèverait
+  // une erreur. On n'affiche alors simplement pas de logo.
+  const logo = useLiveQuery(async () => {
+    try { return await getReglage(CLE_LOGO) } catch { return '' }
+  }, [], '') ?? ''
   if (!logo) return null
   const marge = Math.max(3, Math.round(hauteur * 0.07))
   return (
