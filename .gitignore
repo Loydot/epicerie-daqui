@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Données et documents du magasin : jamais dans le dépôt
+sauvegarde-*.json
+dossier-commercialisation/
+*.zip

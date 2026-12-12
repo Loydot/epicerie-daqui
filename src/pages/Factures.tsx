@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, setReglage } from '../db/db'
+import { db, getReglage, setReglage } from '../db/db'
+import { CLE_LOGO } from '../lib/logo'
+import { photoReduite } from '../lib/photo'
 import type { TypeDocument } from '../db/types'
 import { aujourdhui, dateFr, euro, normalise } from '../lib/format'
 import {
@@ -140,6 +142,33 @@ const LIBELLES: Record<keyof Entreprise, { titre: string; aide?: string; long?: 
   mentions: { titre: 'Mentions en bas de facture', aide: 'Pénalités de retard, indemnité de 40 €…', long: true },
 }
 
+/** Logo du magasin : affiché dans l'app et en tête des PDF. */
+function ChoixLogo() {
+  const logo = useLiveQuery(() => getReglage(CLE_LOGO), [], '') ?? ''
+  const champ = useRef<HTMLInputElement>(null)
+  return (
+    <div className="pile">
+      <label>Logo</label>
+      {logo && <img src={logo} alt="" style={{ maxHeight: 120, width: 'auto', alignSelf: 'flex-start', background: '#fff', borderRadius: 8, padding: 6 }} />}
+      <div className="ligne">
+        <button type="button" className="champ" onClick={() => champ.current?.click()}>
+          {logo ? 'Changer le logo' : 'Ajouter un logo'}
+        </button>
+        {logo && (
+          <button type="button" onClick={() => { if (confirm('Retirer le logo ?')) void setReglage(CLE_LOGO, '') }}>Retirer</button>
+        )}
+      </div>
+      <input ref={champ} type="file" accept="image/*" style={{ display: 'none' }}
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          try { await setReglage(CLE_LOGO, await photoReduite(f, 600)) } catch { alert('Impossible de lire cette image.') }
+        }} />
+    </div>
+  )
+}
+
 function ConfigEntreprise() {
   const entreprise = useLiveQuery(litEntreprise, [], ENTREPRISE_DEFAUT) ?? ENTREPRISE_DEFAUT
   const ecrit = (champ: keyof Entreprise, valeur: string) => void setReglage(cleEntreprise(champ), valeur)
@@ -152,6 +181,8 @@ function ConfigEntreprise() {
         Elles figurent sur chaque facture. Elles sont enregistrées automatiquement et partagées
         entre la tablette et le PC.
       </p>
+
+      <ChoixLogo />
 
       {champs.map((champ) => {
         const { titre, aide, long } = LIBELLES[champ]

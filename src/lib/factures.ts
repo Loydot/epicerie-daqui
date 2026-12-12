@@ -27,16 +27,16 @@ export interface Entreprise {
   mentions: string
 }
 
-/** Repris de l'affiche du magasin : il ne reste qu'à vérifier et compléter. */
+/** Vide : chaque magasin renseigne ses informations dans Factures → Entreprise. */
 export const ENTREPRISE_DEFAUT: Entreprise = {
-  raisonSociale: "L'Épicerie d'Aquí",
+  raisonSociale: '',
   formeJuridique: '',
   capital: '',
-  adresse: '35 rue Maréchal Joffre',
-  codePostal: '66600',
-  ville: 'Vingrau',
-  telephone: '07 70 80 12 35',
-  email: 'lepiceriedaqui@orange.fr',
+  adresse: '',
+  codePostal: '',
+  ville: '',
+  telephone: '',
+  email: '',
   siret: '',
   rcs: '',
   tvaIntra: '',

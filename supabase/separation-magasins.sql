@@ -49,9 +49,9 @@ create policy "membre lit ses rattachements" on public.magasins_membres
   for select to authenticated
   using (user_id = auth.uid());
 
--- UUID stable réservé aux données historiques de l'Épicerie d'aqui.
+-- UUID stable réservé aux données historiques du premier magasin.
 insert into public.magasins (id, nom)
-values ('d5dcf94a-9826-4e46-9e89-1afcbd172a11', 'Épicerie d’aqui')
+values ('d5dcf94a-9826-4e46-9e89-1afcbd172a11', 'Magasin historique')
 on conflict (id) do nothing;
 
 -- Chaque compte Supabase déjà existant conservant actuellement l'accès au

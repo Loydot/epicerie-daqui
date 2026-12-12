@@ -1,38 +1,32 @@
-/**
- * Le logo du magasin.
- *
- * `public/logo.jpg` est l'original fourni, conservé à l'octet près : il ne doit
- * être ni recadré, ni recompressé, ni remplacé. Il reste la référence.
- *
- * `public/logo.svg` en est la version vectorielle, détourée du fond blanc : elle
- * reste nette à n'importe quelle taille, d'une étiquette de 5 mm à une enseigne,
- * et son fond transparent lui permet de se poser aussi bien sur clair que sur
- * sombre. C'est elle que l'application affiche.
- */
-
-export const LOGO = './logo.svg'
-export const LOGO_ORIGINAL = './logo.jpg'
-
-/** Proportions du tracé, reprises du viewBox du SVG. */
-export const RAPPORT = 720 / 725
+import { getReglage } from '../db/db'
 
 /**
- * Version matricielle pour les PDF : jsPDF ne sait pas placer un SVG. On le
- * dessine donc dans un canevas, à une définition largement supérieure à ce que
- * l'impression demande, pour rester net même sur un grand format.
+ * Le logo du magasin. Il n'est pas dans le code : chaque magasin dépose le sien
+ * dans Factures → Entreprise, et il est rangé dans ses réglages synchronisés
+ * (clé « ent.logo », image en data URL). Sans logo, rien ne s'affiche.
  */
-let cache: string | null = null
+export const CLE_LOGO = 'ent.logo'
 
-export async function logoPourPdf(largeurCible = 900): Promise<string | null> {
-  if (cache) return cache
+/**
+ * Proportions de la case du logo dans les PDF (largeur / hauteur). L'image y
+ * est centrée sans être déformée, quelles que soient ses proportions.
+ */
+export const RAPPORT = 2 / 3
+
+let cache: { source: string; jpeg: string } | null = null
+
+/** Version JPEG pour les PDF : jsPDF ne sait pas placer un SVG. */
+export async function logoPourPdf(largeurCible = 600): Promise<string | null> {
+  const source = await getReglage(CLE_LOGO)
+  if (!source) return null
+  if (cache?.source === source) return cache.jpeg
   try {
     const image = await new Promise<HTMLImageElement>((resolve, rejeter) => {
       const img = new Image()
       img.onload = () => resolve(img)
       img.onerror = () => rejeter(new Error('logo illisible'))
-      img.src = LOGO
+      img.src = source
     })
-
     const l = largeurCible
     const h = Math.round(l / RAPPORT)
     const canvas = document.createElement('canvas')
@@ -40,14 +34,16 @@ export async function logoPourPdf(largeurCible = 900): Promise<string | null> {
     canvas.height = h
     const ctx = canvas.getContext('2d')
     if (!ctx) return null
-    // Un PDF n'a pas de transparence utile ici : on aplatit sur du blanc.
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, l, h)
-    ctx.drawImage(image, 0, 0, l, h)
-    cache = canvas.toDataURL('image/jpeg', 0.92)
-    return cache
+    const echelle = Math.min(l / image.width, h / image.height)
+    const w = image.width * echelle
+    const hh = image.height * echelle
+    ctx.drawImage(image, (l - w) / 2, (h - hh) / 2, w, hh)
+    cache = { source, jpeg: canvas.toDataURL('image/jpeg', 0.92) }
+    return cache.jpeg
   } catch {
-    // Pas de logo : les documents restent parfaitement lisibles sans.
+    // Pas de logo : les documents restent lisibles sans.
     return null
   }
 }

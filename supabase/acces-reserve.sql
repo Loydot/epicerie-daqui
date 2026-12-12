@@ -19,7 +19,8 @@ revoke all on comptes_autorises from anon, authenticated;
 
 insert into comptes_autorises (user_id, note)
 select id, email from auth.users
-where email in ('lepiceriedaqui@orange.fr', 'loic.david6@hotmail.com')
+-- Remplacer par les adresses des comptes du magasin avant d'exécuter.
+where email in ('compte1@example.invalid', 'compte2@example.invalid')
 on conflict do nothing;
 
 create or replace function public.est_autorise()

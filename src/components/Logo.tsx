@@ -1,19 +1,20 @@
-import { LOGO, RAPPORT } from '../lib/logo'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { getReglage } from '../db/db'
+import { CLE_LOGO } from '../lib/logo'
 
 interface Props {
-  /** Hauteur du logo lui-même, en pixels. */
+  /** Hauteur du logo, en pixels. */
   hauteur?: number
   className?: string
 }
 
 /**
- * Le logo, en vectoriel : net à toute taille.
- *
- * Il est posé sur une plaque blanche, comme un logo imprimé sur du papier. Sans
- * elle, le lettrage noir de « L'ÉPICERIE » et de « VINGRAU » disparaît sur le
- * thème sombre — le détourage seul ne suffit pas.
+ * Le logo du magasin, lu dans ses réglages. Posé sur une plaque blanche pour
+ * rester lisible en thème sombre. Rien n'est affiché tant qu'il n'y en a pas.
  */
 export default function Logo({ hauteur = 48, className = '' }: Props) {
+  const logo = useLiveQuery(() => getReglage(CLE_LOGO), [], '') ?? ''
+  if (!logo) return null
   const marge = Math.max(3, Math.round(hauteur * 0.07))
   return (
     <span
@@ -27,13 +28,8 @@ export default function Logo({ hauteur = 48, className = '' }: Props) {
         lineHeight: 0,
       }}
     >
-      <img
-        src={LOGO}
-        alt="L'Épicerie d'Aquí — Vingrau"
-        width={Math.round(hauteur * RAPPORT)}
-        height={hauteur}
-        style={{ display: 'block', height: hauteur, width: 'auto' }}
-      />
+      <img src={logo} alt="Logo du magasin" height={hauteur}
+        style={{ display: 'block', height: hauteur, width: 'auto' }} />
     </span>
   )
 }

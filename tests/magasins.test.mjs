@@ -20,7 +20,7 @@ test('migration, conservation et isolation réelle entre magasins', async () => 
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       grant usage on schema auth to authenticated;
       create publication supabase_realtime;
-      insert into auth.users values ('${compteA}', 'loic.david6@hotmail.com'), ('${compteB}', 'test@example.invalid'), ('${inconnu}', 'inconnu@example.invalid');`)
+      insert into auth.users values ('${compteA}', 'compte1@example.invalid'), ('${compteB}', 'test@example.invalid'), ('${inconnu}', 'inconnu@example.invalid');`)
     for (const name of ['schema.sql', 'factures.sql', 'acces-reserve.sql', 'ouvertures.sql']) await pg.exec(await sql(name))
     await pg.exec(`insert into produits(id, ean, nom) values ('${compteA}', '123', 'Historique');
       insert into equipements(id, nom) values ('${compteA}', 'Frigo');
