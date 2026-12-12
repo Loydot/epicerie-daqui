@@ -1,4 +1,14 @@
-import { getReglage } from '../db/db'
+import { magasinActif } from './magasin'
+
+/**
+ * La base du magasin ne peut être chargée qu'une fois le magasin ouvert (après
+ * la connexion) : on ne l'importe donc qu'à la demande, jamais avant.
+ */
+export async function litLogo(): Promise<string> {
+  try { magasinActif() } catch { return '' }
+  const { getReglage } = await import('../db/db')
+  return getReglage(CLE_LOGO)
+}
 
 /**
  * Le logo du magasin. Il n'est pas dans le code : chaque magasin dépose le sien
@@ -17,8 +27,7 @@ let cache: { source: string; jpeg: string } | null = null
 
 /** Version JPEG pour les PDF : jsPDF ne sait pas placer un SVG. */
 export async function logoPourPdf(largeurCible = 600): Promise<string | null> {
-  let source = ''
-  try { source = await getReglage(CLE_LOGO) } catch { return null }
+  const source = await litLogo()
   if (!source) return null
   if (cache?.source === source) return cache.jpeg
   try {
