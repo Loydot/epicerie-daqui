@@ -51,6 +51,7 @@ const TITRES: Array<[RegExp, string]> = [
   [/^\/facture\//, 'Document'],
   [/^\/reglages/, 'Réglages'],
   [/^\/sauvegardes/, 'Sauvegardes'],
+  [/^\/magasins/, 'Magasins clients'],
 ]
 
 export default function Layout() {

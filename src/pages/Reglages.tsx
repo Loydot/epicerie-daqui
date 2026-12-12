@@ -5,6 +5,8 @@ import { db, setReglage, uid } from '../db/db'
 import { derniereSauvegarde, prepareSauvegarde, confirmeSauvegarde, joursDepuis, RYTHME_JOURS } from '../lib/sauvegardes'
 import { dateHeureFr } from '../lib/format'
 import EtatSynchro from '../components/EtatSynchro'
+import ComptesDuMagasin from '../components/Comptes'
+import { supabase } from '../lib/supabase'
 import { IconeCorbeille, IconeExport, IconePlus, IconeValide } from '../components/Icones'
 
 const TABLES = ['produits', 'equipements', 'releves', 'receptions', 'lots', 'taches', 'nettoyages', 'operateurs', 'reglages'] as const
@@ -12,6 +14,11 @@ const TABLES = ['produits', 'equipements', 'releves', 'receptions', 'lots', 'tac
 export default function Reglages() {
   const [nouvelOperateur, setNouvelOperateur] = useState('')
   const [message, setMessage] = useState('')
+  const [admin, setAdmin] = useState(false)
+  useEffect(() => {
+    if (!navigator.onLine) return
+    void supabase.rpc('est_administrateur').then(({ data }) => setAdmin(data === true))
+  }, [])
 
   const magasin = useLiveQuery(async () => (await db.reglages.get('magasin'))?.valeur ?? '', [], '') ?? ''
   const operateurs = useLiveQuery(() => db.operateurs.toArray(), [], []) ?? []
@@ -59,6 +66,15 @@ export default function Reglages() {
         </div>
         <p className="petit doux">Ce nom apparaît en tête de tous les registres et documents PDF.</p>
       </div>
+
+      <ComptesDuMagasin />
+
+      {admin && (
+        <Link to="/magasins" className="carte pile" style={{ textDecoration: 'none' }}>
+          <h2>Magasins clients</h2>
+          <p className="petit doux">Créer un magasin et le compte de son gérant. Visible uniquement par l’administrateur.</p>
+        </Link>
+      )}
 
       <div className="carte pile">
         <div className="ligne-espace">

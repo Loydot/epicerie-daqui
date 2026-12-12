@@ -17,6 +17,8 @@ import Factures from './pages/Factures'
 import FactureDetail from './pages/FactureDetail'
 import Reglages from './pages/Reglages'
 import Sauvegardes from './pages/Sauvegardes'
+import Magasins from './pages/Magasins'
+import ChoixMotDePasse from './components/ChoixMotDePasse'
 import Connexion from './components/Connexion'
 import { amorceSiVide } from './db/seed'
 import { supabase } from './lib/supabase'
@@ -26,15 +28,21 @@ import { demarreLaSynchronisation } from './lib/sync'
 export default function App() {
   const [pret, setPret] = useState(false)
   const [connecte, setConnecte] = useState<boolean | null>(null)
+  // Mot de passe provisoire : à remplacer avant d'entrer dans l'application.
+  const [provisoire, setProvisoire] = useState(false)
 
   useEffect(() => { void amorceSiVide().finally(() => setPret(true)) }, [])
 
   // La session est conservée sur l'appareil : au lancement suivant on entre
   // directement, y compris sans réseau.
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => setConnecte(Boolean(data.session)))
+    void supabase.auth.getSession().then(({ data }) => {
+      setConnecte(Boolean(data.session))
+      setProvisoire(Boolean(data.session?.user.user_metadata?.doit_changer_mdp))
+    })
     const { data: abonnement } = supabase.auth.onAuthStateChange((_evenement, session) => {
       setConnecte(Boolean(session))
+      setProvisoire(Boolean(session?.user.user_metadata?.doit_changer_mdp))
     })
     return () => abonnement.subscription.unsubscribe()
   }, [])
@@ -47,6 +55,7 @@ export default function App() {
 
   if (connecte === null) return null
   if (!connecte) return <Connexion surConnexion={() => setConnecte(true)} />
+  if (provisoire) return <ChoixMotDePasse impose surFini={() => setProvisoire(false)} />
   if (!pret) return null
 
   // HashRouter : l'appli marche telle quelle sur GitHub Pages et en ouverture directe.
@@ -70,6 +79,7 @@ export default function App() {
           <Route path="facture/:id" element={<FactureDetail />} />
           <Route path="reglages" element={<Reglages />} />
           <Route path="sauvegardes" element={<Sauvegardes />} />
+          <Route path="magasins" element={<Magasins />} />
           <Route path="*" element={<Accueil />} />
         </Route>
       </Routes>
